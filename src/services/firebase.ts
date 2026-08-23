@@ -10,12 +10,13 @@ import { Firestore, initializeFirestore } from 'firebase/firestore';
 //  automatically switches from on-device storage to your shared Firestore database.
 // ─────────────────────────────────────────────────────────────────────────────
 export const firebaseConfig = {
-  apiKey: 'PASTE_ME',
-  authDomain: 'PASTE_ME',
-  projectId: 'PASTE_ME',
-  storageBucket: 'PASTE_ME',
-  messagingSenderId: 'PASTE_ME',
-  appId: 'PASTE_ME',
+  apiKey: 'AIzaSyAgi0tYBAYxAmBm8Kn0-qyP-BARkDTnpn4',
+  authDomain: 'vegeexpress-b0884.firebaseapp.com',
+  projectId: 'vegeexpress-b0884',
+  storageBucket: 'vegeexpress-b0884.firebasestorage.app',
+  messagingSenderId: '1084758652246',
+  appId: '1:1084758652246:web:26a5a6be37cf4fac3fd2f7',
+  measurementId: 'G-WTVEBT6CXQ',
 };
 
 // True once real config is pasted in. Until then the app keeps running on local storage.
