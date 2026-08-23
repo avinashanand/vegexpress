@@ -1,0 +1,40 @@
+{
+  "expo": {
+    "name": "VegeExpress",
+    "slug": "vegexpress",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "scheme": "vegexpress",
+    "splash": {
+      "backgroundColor": "#0B7A3B"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.avinashanand.vegexpress"
+    },
+    "android": {
+      "package": "com.avinashanand.vegexpress",
+      "adaptiveIcon": {
+        "backgroundColor": "#0B7A3B",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "permissions": ["ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION"],
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "VegeExpress uses your location to auto-fill your delivery address."
+        }
+      ]
+    ]
+  }
+}
