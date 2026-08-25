@@ -64,6 +64,24 @@ export const firebaseApi = {
     return c;
   },
 
+  // ── Cart (persisted to Firestore, doc id = phone, so it survives app restarts
+  //    and follows the customer across devices) ──
+  async getCart(phone: string): Promise<Record<string, number>> {
+    if (!phone) return {};
+    const snap = await getDoc(doc(D(), 'carts', phone));
+    return snap.exists() ? ((snap.data() as any).qtys ?? {}) : {};
+  },
+
+  async saveCart(phone: string, qtys: Record<string, number>): Promise<void> {
+    if (!phone) return;
+    await setDoc(doc(D(), 'carts', phone), { phone, qtys, updatedAt: new Date().toISOString() });
+  },
+
+  async clearCart(phone: string): Promise<void> {
+    if (!phone) return;
+    await setDoc(doc(D(), 'carts', phone), { phone, qtys: {}, updatedAt: new Date().toISOString() });
+  },
+
   // ── Orders ──
   async placeOrder(args: {
     customer: Customer; items: CartLine[]; subtotal: number; deliveryType: DeliveryType; addressText?: string;

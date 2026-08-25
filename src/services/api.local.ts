@@ -68,6 +68,20 @@ export const localApi = {
     return c;
   },
 
+  // ── Cart (offline fallback: on-device only; the Firebase backend persists it to
+  //    Firestore keyed by phone — see api.firebase.ts) ──
+  async getCart(_phone: string): Promise<Record<string, number>> {
+    return store.get<Record<string, number>>(KEYS.cart, {});
+  },
+
+  async saveCart(_phone: string, qtys: Record<string, number>): Promise<void> {
+    await store.set(KEYS.cart, qtys);
+  },
+
+  async clearCart(_phone: string): Promise<void> {
+    await store.remove(KEYS.cart);
+  },
+
   // ── Orders ────────────────────────────────────────────────────────────────
   async placeOrder(args: {
     customer: Customer;

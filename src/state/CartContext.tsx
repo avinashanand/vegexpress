@@ -1,5 +1,6 @@
-import React, { createContext, useContext, useMemo, useState } from 'react';
+import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { CartLine, priceFor } from '../types';
+import { api } from '../services/api';
 import { useProducts } from './ProductsContext';
 import { useSession } from './SessionContext';
 
@@ -24,6 +25,32 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const [qtys, setQtys] = useState<Record<string, number>>({});
 
   const type = customer?.type ?? 'retail';
+  const phone = customer?.phone ?? null;
+  const loadedPhone = useRef<string | null>(null);
+  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Load this customer's cart from the backend (Firestore) when they become known or
+  // change; reset to empty on logout. Guarded so a reload never fires a save-back loop.
+  useEffect(() => {
+    let cancelled = false;
+    if (!phone) { loadedPhone.current = null; setQtys({}); return; }
+    if (loadedPhone.current === phone) return;
+    (async () => {
+      const remote = await api.getCart(phone).catch(() => ({}));
+      if (cancelled) return;
+      loadedPhone.current = phone;
+      setQtys(remote || {});
+    })();
+    return () => { cancelled = true; };
+  }, [phone]);
+
+  // Persist cart changes back to the backend (debounced), once the cart is loaded.
+  useEffect(() => {
+    if (!phone || loadedPhone.current !== phone) return;
+    if (saveTimer.current) clearTimeout(saveTimer.current);
+    saveTimer.current = setTimeout(() => { api.saveCart(phone, qtys).catch(() => {}); }, 600);
+    return () => { if (saveTimer.current) clearTimeout(saveTimer.current); };
+  }, [qtys, phone]);
 
   const value = useMemo<CartValue>(() => {
     const setQty = (productId: string, qty: number) =>
@@ -58,9 +85,12 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       setQty,
       add: (id) => bump(id, 1),
       remove: (id) => bump(id, -1),
-      clear: () => setQtys({}),
+      clear: () => {
+        setQtys({});
+        if (phone) api.clearCart(phone).catch(() => {});
+      },
     };
-  }, [qtys, products, type]);
+  }, [qtys, products, type, phone]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

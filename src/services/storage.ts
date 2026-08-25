@@ -32,4 +32,5 @@ export const KEYS = {
   orders: 'vx.orders',
   role: 'vx.role',
   seedFlag: 'vx.seeded',
+  cart: 'vx.cart',
 };

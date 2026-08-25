@@ -44,6 +44,14 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // ── Carts: one doc per customer (id = phone), just a product-id → qty map. Low
+    //    sensitivity; the app reads its own cart on load and writes on change. ──
+    match /carts/{phone} {
+      allow read: if true;
+      allow create, update: if isCart(request.resource.data, phone);
+      allow delete: if false;
+    }
+
     // ── Everything else: locked ──
     match /{document=**} {
       allow read, write: if false;
@@ -67,6 +75,10 @@ service cloud.firestore {
     function isOrder(d) {
       return d.keys().hasAll(['id', 'status'])
         && d.status in ['placed', 'confirmed', 'fulfilled', 'cancelled'];
+    }
+
+    function isCart(d, phone) {
+      return d.phone is string && d.phone == phone && d.qtys is map;
     }
   }
 }
