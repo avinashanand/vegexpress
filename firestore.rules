@@ -1,0 +1,72 @@
+rules_version = '2';
+
+// VegeExpress Firestore security rules.
+//
+// SECURITY MODEL — READ THIS. The app has NO authentication (customers onboard by phone,
+// no login), so it talks to Firestore anonymously. That means these rules CANNOT
+// cryptographically prove a request came from the real app — anyone with the (public,
+// client-side) firebaseConfig could send requests. What these rules DO give you, and why
+// they are a real upgrade over Firestore "test mode" (which is wide-open AND expires in
+// ~30 days, after which the app breaks):
+//   1. They never expire.
+//   2. Customer PII (phone, address) is WRITE-ONLY — the app never reads customers back,
+//      so denying reads keeps that data from being scraped with the public config.
+//   3. Writes must match the expected document shape (no junk fields-of-the-wrong-type,
+//      no arbitrary collections, no wiping the catalogue via delete).
+//   4. Every collection except products/customers/orders is locked.
+//
+// It does NOT protect the `orders` collection from being read, because the admin app reads
+// all orders and there is no auth to tell "admin" from "attacker." To close that gap you
+// need auth — at minimum Firebase Anonymous Auth to gate access, ideally phone auth so
+// orders/customers scope to the signed-in phone. See the paired recommendation.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ── Product catalogue: public read; shape-checked writes; never deletable ──
+    match /products/{id} {
+      allow read: if true;
+      allow create, update: if isProduct(request.resource.data);
+      allow delete: if false;
+    }
+
+    // ── Customers (PII): write-only. The app never reads customers, so reads are denied ──
+    match /customers/{phone} {
+      allow read: if false;
+      allow create, update: if isCustomer(request.resource.data, phone);
+      allow delete: if false;
+    }
+
+    // ── Orders: admin reads all (no auth to scope — see SECURITY MODEL); shape-checked writes ──
+    match /orders/{id} {
+      allow read: if true;
+      allow create, update: if isOrder(request.resource.data);
+      allow delete: if false;
+    }
+
+    // ── Everything else: locked ──
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ── Shape validators (moderate — enforce the load-bearing fields, tolerate extra ones) ──
+    function isProduct(d) {
+      return d.keys().hasAll(['id', 'name', 'retailPrice', 'inStock'])
+        && d.name is string && d.name.size() > 0 && d.name.size() < 200
+        && d.retailPrice is number && d.retailPrice >= 0 && d.retailPrice < 1000000
+        && d.inStock is bool;
+    }
+
+    function isCustomer(d, phone) {
+      // The load-bearing invariant: the document id IS the phone, so a client can only write
+      // to its own phone-keyed record. Format is left loose to avoid rejecting valid numbers.
+      return d.phone is string && d.phone == phone
+        && d.phone.size() >= 6 && d.phone.size() <= 24;
+    }
+
+    function isOrder(d) {
+      return d.keys().hasAll(['id', 'status'])
+        && d.status in ['placed', 'confirmed', 'fulfilled', 'cancelled'];
+    }
+  }
+}
