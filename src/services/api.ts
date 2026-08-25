@@ -1,15 +1,24 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// VegeExpress data layer — single entry point for the whole app.
+// VegeExpress data layer — Firebase is the single source of truth.
 //
-// Screens import `api` from here and never care where the data lives. Until you
-// paste real Firebase config into services/firebase.ts, this uses on-device
-// storage (api.local.ts). The moment firebaseConfig is filled, it switches to the
-// shared Firestore database (api.firebase.ts) — no screen changes required.
+// Every screen imports `api` from here and never cares where the data lives: it all
+// lives in Firestore — products, customers, orders, and carts. There is no local
+// data fallback; the app requires Firebase config in services/firebase.ts.
+//
+// The ONLY thing kept on-device is device identity — which customer this device is,
+// and whether it is in admin mode — because there is no authentication to key that
+// by in the cloud (see SessionContext / the KEYS.customer + KEYS.role cache).
 // ─────────────────────────────────────────────────────────────────────────────
-import { localApi } from './api.local';
 import { firebaseApi } from './api.firebase';
 import { firebaseReady } from './firebase';
 
-export const api: typeof localApi = firebaseReady ? (firebaseApi as typeof localApi) : localApi;
+if (!firebaseReady && typeof __DEV__ !== 'undefined' && __DEV__) {
+  // Fail loudly in development: without config there is no backend at all now.
+  console.warn(
+    'VegeExpress: Firebase is not configured — set firebaseConfig in services/firebase.ts. ' +
+    'There is no local fallback; the app needs Firestore to run.',
+  );
+}
 
-export const dataBackend = firebaseReady ? 'firebase' : 'local';
+export const api = firebaseApi;
+export const dataBackend = 'firebase' as const;
